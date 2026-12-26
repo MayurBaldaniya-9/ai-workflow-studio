@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Branchboard
 
-## Getting Started
+Branchboard is a visual editor for AI decision workflows. Each decision prompt is evaluated by OpenAI and returns exactly `YES` or `NO`; Inngest runs one durable step per node and follows the matching connection.
 
-First, run the development server:
+Released under the MIT License; see [LICENSE](./LICENSE).
+
+## Requirements
+
+- Node.js 20.9 or newer
+- An OpenAI API key
+
+## Run locally
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env.local` and set `OPENAI_API_KEY`.
+
+3. Start Next.js in one terminal:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Start the Inngest development server in another terminal:
+
+   ```bash
+   npm run inngest:dev
+   ```
+
+5. Open [http://localhost:3000](http://localhost:3000). The Inngest dashboard is at [http://localhost:8288](http://localhost:8288).
+
+## Editor
+
+- Add decision nodes from the left rail and connect their `YES` / `NO` handles.
+- Select a node to edit its name and prompt.
+- Workflows are saved in this browser's local storage. Use **Import** and **Export** to move a workflow as JSON.
+- Run status, selected paths, and node-by-node decisions appear in the **Runs** panel. A failed run can be retried from the panel.
+- A missing branch ends that path. Cycles are reported as errors.
+
+## Environment variables
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `OPENAI_API_KEY` | Yes | — | Server-side OpenAI API key. Never expose this to the browser. |
+| `OPENAI_MODEL` | No | `gpt-4o-mini` | OpenAI chat-completions model used for each node. |
+| `INNGEST_DEV` | Local only | `1` | Enables the local Inngest CLI. Remove it when connecting to Inngest Cloud. |
+
+## Architecture notes
+
+- `/api/inngest` serves the Inngest function endpoint.
+- Each model decision is a named Inngest `step.run`; execution follows the corresponding source handle.
+- Live run snapshots are held in process memory for this local-first prototype. Use a shared persistent store for execution status and logs before deploying multiple server instances.
+- `.env.local` is excluded from Git. Do not commit API keys.
+
+## Useful commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run lint
+npm run build
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
