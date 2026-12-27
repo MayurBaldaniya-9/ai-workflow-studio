@@ -61,6 +61,7 @@ Released under the MIT License; see [LICENSE](./LICENSE).
 ## Useful commands
 
 ```bash
+npm test
 npm run lint
 npm run build
 ```
