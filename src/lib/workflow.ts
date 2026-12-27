@@ -149,6 +149,7 @@ export function isWorkflowGraph(value: unknown): value is WorkflowGraph {
       !node ||
       typeof node.id !== "string" ||
       !node.id ||
+      node.id.length > 120 ||
       ids.has(node.id) ||
       node.type !== "decision" ||
       !node.position ||
@@ -156,6 +157,8 @@ export function isWorkflowGraph(value: unknown): value is WorkflowGraph {
       !Number.isFinite(node.position.y) ||
       !node.data ||
       typeof node.data.label !== "string" ||
+      node.data.label.trim().length === 0 ||
+      node.data.label.length > 70 ||
       typeof node.data.prompt !== "string" ||
       node.data.prompt.trim().length === 0 ||
       node.data.prompt.length > 4000
@@ -171,6 +174,8 @@ export function isWorkflowGraph(value: unknown): value is WorkflowGraph {
     if (
       !edge ||
       typeof edge.id !== "string" ||
+      !edge.id ||
+      edge.id.length > 240 ||
       edgeIds.has(edge.id) ||
       typeof edge.source !== "string" ||
       typeof edge.target !== "string" ||
@@ -187,4 +192,42 @@ export function isWorkflowGraph(value: unknown): value is WorkflowGraph {
     branches.add(branch);
   }
   return true;
+}
+
+export function getWorkflowRunError(graph: WorkflowGraph): string | null {
+  if (graph.nodes.length === 0) return "Add at least one decision node before running the workflow.";
+  if (graph.nodes.length > 50) return "Workflows can contain at most 50 decision nodes.";
+
+  const incomingNodeIds = new Set(graph.edges.map((edge) => edge.target));
+  const roots = graph.nodes.filter((node) => !incomingNodeIds.has(node.id));
+  if (roots.length !== 1) {
+    return "A workflow must have exactly one starting node. Connect or remove extra starting nodes.";
+  }
+
+  const outgoingEdges = new Map<string, WorkflowEdge[]>();
+  for (const edge of graph.edges) {
+    const outgoing = outgoingEdges.get(edge.source) ?? [];
+    outgoing.push(edge);
+    outgoingEdges.set(edge.source, outgoing);
+  }
+
+  const states = new Map<string, "visiting" | "visited">();
+  const visit = (nodeId: string): boolean => {
+    const state = states.get(nodeId);
+    if (state === "visiting") return false;
+    if (state === "visited") return true;
+
+    states.set(nodeId, "visiting");
+    for (const edge of outgoingEdges.get(nodeId) ?? []) {
+      if (!visit(edge.target)) return false;
+    }
+    states.set(nodeId, "visited");
+    return true;
+  };
+
+  if (!visit(roots[0].id)) return "This workflow contains a loop. Remove the connection that creates the cycle.";
+  if (states.size !== graph.nodes.length) {
+    return "Every decision must be reachable from the starting node. Connect or remove isolated nodes.";
+  }
+  return null;
 }

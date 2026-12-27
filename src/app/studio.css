@@ -36,6 +36,9 @@ button { cursor: pointer; }
 .workflow-title-icon { color: #6f7e72; display: flex; }
 .saved-badge { margin-left: 2px; display: flex; align-items: center; gap: 5px; border: 1px solid #e5e9e2; border-radius: 20px; padding: 4px 8px; color: #7b8179; font-size: 10px; font-weight: 500; }
 .saved-badge span, .online-dot, .footer-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: #63a583; }
+.saved-badge.save-saving span, .footer-dot.save-dot-saving { background: #d1a04d; }
+.saved-badge.save-error { color: #a55547; border-color: #f1d8d1; }
+.saved-badge.save-error span, .footer-dot.save-dot-error { background: #c46d5d; }
 .topbar-spacer { flex: 1; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 .dev-status { margin-right: 7px; display: flex; align-items: center; gap: 7px; color: #68736c; font-size: 11px; white-space: nowrap; }
@@ -213,6 +216,7 @@ button { cursor: pointer; }
 .empty-canvas .button { margin-top: 4px; gap: 5px; font-size: 10px; }
 .toast-message { position: fixed; z-index: 20; right: 20px; bottom: 20px; max-width: min(440px, calc(100vw - 40px)); display: flex; align-items: center; gap: 14px; padding: 11px 12px 11px 14px; border: 1px solid #e4e6dc; border-radius: 9px; color: #5c655c; background: #fffefa; box-shadow: 0 8px 28px #26332717; font-size: 10px; }
 .toast-message button { display: grid; place-items: center; border: 0; color: #92978d; background: transparent; }
+button:focus-visible, .text-icon-button:focus-visible, .field-input:focus-visible, .field-textarea:focus-visible { outline: 2px solid #71977e; outline-offset: 2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -250,4 +254,7 @@ button { cursor: pointer; }
   .canvas-intro p { max-width: 240px; font-size: 9px; }
   .canvas-hint, .canvas-footer > div:last-child { display: none; }
   .canvas-footer { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

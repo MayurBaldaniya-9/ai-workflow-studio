@@ -38,8 +38,10 @@ Released under the MIT License; see [LICENSE](./LICENSE).
 - Add decision nodes from the left rail and connect their `YES` / `NO` handles.
 - Select a node to edit its name and prompt.
 - Workflows are saved in this browser's local storage. Use **Import** and **Export** to move a workflow as JSON.
+- The save indicator shows when the editor is loading, saving, or unable to save the current workflow.
+- Use **Ctrl+Enter** (or **Command+Enter** on macOS) to start a run from the keyboard.
 - Run status, selected paths, and node-by-node decisions appear in the **Runs** panel. A failed run can be retried from the panel.
-- A missing branch ends that path. Cycles are reported as errors.
+- A workflow needs one starting node, and every node must be reachable from it. Missing YES or NO branches end that path; cycles are rejected before execution.
 
 ## Environment variables
 

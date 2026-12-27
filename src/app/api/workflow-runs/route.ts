@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { executionStore } from "@/lib/execution-store";
 import { inngest } from "@/lib/inngest/client";
-import { isWorkflowGraph } from "@/lib/workflow";
+import { getWorkflowRunError, isWorkflowGraph } from "@/lib/workflow";
 
 export async function POST(request: Request) {
   let graph: unknown;
@@ -13,6 +13,11 @@ export async function POST(request: Request) {
 
   if (!isWorkflowGraph(graph)) {
     return Response.json({ error: "Workflow graph is invalid." }, { status: 400 });
+  }
+
+  const workflowError = getWorkflowRunError(graph);
+  if (workflowError) {
+    return Response.json({ error: workflowError }, { status: 400 });
   }
 
   if (!process.env.OPENAI_API_KEY) {

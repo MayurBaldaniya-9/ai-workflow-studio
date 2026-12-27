@@ -39,6 +39,7 @@ import { Handle, Position } from "@xyflow/react";
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_WORKFLOW,
+  getWorkflowRunError,
   isWorkflowGraph,
   type DecisionNode,
   type DecisionNodeData,
@@ -118,41 +119,63 @@ function Editor() {
   const [run, setRun] = useState<ExecutionSnapshot | null>(null);
   const [notice, setNotice] = useState("");
   const [isRunning, setIsRunning] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [saveState, setSaveState] = useState<"loading" | "saved" | "saving" | "error">("loading");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const selectedNode = nodes.find((node) => node.id === selectedNodeId) ?? null;
   const decisionCount = nodes.length;
+  const serializedGraph = useMemo(
+    () => JSON.stringify(cleanGraph(nodes, edges)),
+    [edges, nodes],
+  );
 
   useEffect(() => {
-    let timer: number | undefined;
+    let restoredGraph: WorkflowGraph | null = null;
+    let loadError: string | null = null;
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (!saved) return;
-      const parsed: unknown = JSON.parse(saved);
-      if (isWorkflowGraph(parsed)) {
-        timer = window.setTimeout(() => {
-          setNodes(parsed.nodes);
-          setEdges(parsed.edges);
-          setSelectedNodeId(parsed.nodes[0]?.id ?? null);
-        }, 0);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (isWorkflowGraph(parsed)) {
+          restoredGraph = parsed;
+        } else {
+          loadError = "Saved workflow is invalid. The starter workflow has been restored.";
+        }
       }
     } catch {
-      timer = window.setTimeout(
-        () => setNotice("Saved workflow could not be loaded. Your current canvas is unchanged."),
-        0,
-      );
+      loadError = "Saved workflow could not be loaded. The starter workflow has been restored.";
     }
-    return () => {
-      if (timer !== undefined) window.clearTimeout(timer);
-    };
+
+    const timer = window.setTimeout(() => {
+      if (restoredGraph) {
+        setNodes(restoredGraph.nodes);
+        setEdges(restoredGraph.edges);
+        setSelectedNodeId(restoredGraph.nodes[0]?.id ?? null);
+      }
+      if (loadError) setNotice(loadError);
+      setIsHydrated(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [setEdges, setNodes]);
 
   useEffect(() => {
+    if (!isHydrated) return;
+    const savingTimer = window.setTimeout(() => setSaveState("saving"), 0);
     const timer = window.setTimeout(() => {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanGraph(nodes, edges)));
+      try {
+        window.localStorage.setItem(STORAGE_KEY, serializedGraph);
+        setSaveState("saved");
+      } catch {
+        setSaveState("error");
+        setNotice("Workflow could not be saved in this browser. Export a JSON backup to keep your changes.");
+      }
     }, 350);
-    return () => window.clearTimeout(timer);
-  }, [edges, nodes]);
+    return () => {
+      window.clearTimeout(savingTimer);
+      window.clearTimeout(timer);
+    };
+  }, [isHydrated, serializedGraph]);
 
   useEffect(() => {
     if (!notice) return;
@@ -191,6 +214,10 @@ function Editor() {
   );
 
   const addNode = () => {
+    if (nodes.length >= 50) {
+      setNotice("Workflows can contain at most 50 decision nodes.");
+      return;
+    }
     const nextNumber = nodes.length + 1;
     const id = `decision-${crypto.randomUUID().slice(0, 8)}`;
     const node: DecisionNode = {
@@ -218,7 +245,15 @@ function Editor() {
     );
   };
 
-  const handleRun = async () => {
+  const handleRun = useCallback(async () => {
+    if (isRunning) return;
+    const graph = cleanGraph(nodes, edges);
+    const workflowError = getWorkflowRunError(graph);
+    if (workflowError) {
+      setNotice(workflowError);
+      return;
+    }
+
     setIsRunning(true);
     setRun(null);
     setNotice("");
@@ -231,7 +266,7 @@ function Editor() {
       const startResponse = await fetch("/api/workflow-runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cleanGraph(nodes, edges)),
+        body: JSON.stringify(graph),
       });
       const startData: unknown = await startResponse.json();
       if (!startResponse.ok) {
@@ -309,7 +344,24 @@ function Editor() {
     } finally {
       setIsRunning(false);
     }
-  };
+  }, [edges, isRunning, nodes, setEdges, setNodes]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Enter" ||
+        (!event.metaKey && !event.ctrlKey) ||
+        isRunning ||
+        nodes.length === 0
+      ) {
+        return;
+      }
+      event.preventDefault();
+      void handleRun();
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [handleRun, isRunning, nodes.length]);
 
   const exportGraph = () => {
     const blob = new Blob([JSON.stringify(cleanGraph(nodes, edges), null, 2)], {
@@ -376,7 +428,7 @@ function Editor() {
         <div className="workflow-title">
           <span className="workflow-title-icon"><GitBranch size={15} /></span>
           <span>Support triage</span>
-          <span className="saved-badge"><span /> Saved</span>
+          <span className={`saved-badge save-${saveState}`}><span />{saveState === "loading" ? "Loading" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Saved"}</span>
         </div>
         <div className="topbar-spacer" />
         <div className="topbar-actions">
@@ -397,7 +449,7 @@ function Editor() {
           <Button className="run-button" onClick={() => void handleRun()} disabled={isRunning || nodes.length === 0}>
             {isRunning ? <LoaderCircle size={16} className="spin" /> : <Play size={15} fill="currentColor" />}
             {isRunning ? "Running" : "Run workflow"}
-            {!isRunning && <span className="run-shortcut">⌘ ↵</span>}
+            {!isRunning && <span className="run-shortcut">Ctrl / ⌘ ↵</span>}
           </Button>
         </div>
       </header>
@@ -433,7 +485,7 @@ function Editor() {
           <div className="canvas-toolbar">
             <div className="canvas-breadcrumb"><span>Workflows</span><ArrowRight size={13} /><strong>Support triage</strong></div>
             <div className="canvas-toolbar-right">
-              <span className="canvas-hint"><span className="hint-key">⌘</span> + drag to pan</span>
+              <span className="canvas-hint">Drag canvas to pan</span>
               <button className="text-icon-button" aria-label="Clear workflow" onClick={clearCanvas}><RotateCcw size={14} /></button>
             </div>
           </div>
@@ -481,7 +533,7 @@ function Editor() {
             )}
           </div>
           <div className="canvas-footer">
-            <div><span className="footer-dot" /> All changes saved locally</div>
+            <div><span className={`footer-dot save-dot-${saveState}`} />{saveState === "loading" ? "Loading workflow…" : saveState === "saving" ? "Saving locally…" : saveState === "error" ? "Changes not saved" : "All changes saved locally"}</div>
             <div>{decisionCount} nodes <span className="footer-divider">·</span> {edges.length} connections <span className="footer-divider">·</span> {Math.max(1, decisionCount)} Inngest steps</div>
           </div>
         </section>
