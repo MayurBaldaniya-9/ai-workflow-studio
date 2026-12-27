@@ -19,6 +19,13 @@ export type WorkflowGraph = {
   edges: WorkflowEdge[];
 };
 
+export const MAX_WORKFLOW_INPUT_LENGTH = 4000;
+
+export type WorkflowRunRequest = {
+  graph: WorkflowGraph;
+  input: string;
+};
+
 export type ExecutionLog = {
   nodeId: string;
   nodeLabel: string;
@@ -192,6 +199,16 @@ export function isWorkflowGraph(value: unknown): value is WorkflowGraph {
     branches.add(branch);
   }
   return true;
+}
+
+export function isWorkflowRunRequest(value: unknown): value is WorkflowRunRequest {
+  if (!value || typeof value !== "object") return false;
+  const request = value as Partial<WorkflowRunRequest>;
+  return (
+    typeof request.input === "string" &&
+    request.input.length <= MAX_WORKFLOW_INPUT_LENGTH &&
+    isWorkflowGraph(request.graph)
+  );
 }
 
 export function getWorkflowRunError(graph: WorkflowGraph): string | null {

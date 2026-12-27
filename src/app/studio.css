@@ -176,6 +176,11 @@ button { cursor: pointer; }
 .no-selection .button { margin-top: 14px; height: 30px; gap: 5px; font-size: 9px; }
 .runs-panel { padding-top: 19px; }
 .runs-panel .panel-eyebrow { margin-bottom: 14px; }
+.run-input { margin-bottom: 16px; }
+.run-input .field-label-row { margin: 0 0 7px; }
+.run-input .field-label-row .field-label { margin: 0; }
+.run-input .field-textarea { min-height: 84px; }
+.run-input .field-help { margin: 6px 0 0; }
 .run-overview { display: flex; align-items: center; gap: 9px; padding: 11px 9px; border: 1px solid #e9ebe3; border-radius: 8px; background: #fafaf6; }
 .run-state-icon { width: 26px; height: 26px; display: grid; place-items: center; color: #9d8a66; border-radius: 8px; background: #f3efe3; }
 .run-state-icon.completed { color: #568369; background: #eaf2eb; }

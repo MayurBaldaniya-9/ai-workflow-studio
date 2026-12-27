@@ -3,6 +3,8 @@ import {
   DEFAULT_WORKFLOW,
   getWorkflowRunError,
   isWorkflowGraph,
+  isWorkflowRunRequest,
+  MAX_WORKFLOW_INPUT_LENGTH,
   type DecisionNode,
 } from "./workflow";
 
@@ -61,5 +63,16 @@ describe("workflow validation", () => {
     );
 
     expect(getWorkflowRunError(graph)).toMatch(/reachable from the starting node/);
+  });
+
+  it("accepts bounded run context and rejects oversized input", () => {
+    expect(isWorkflowRunRequest({ graph: DEFAULT_WORKFLOW, input: "Support request" })).toBe(true);
+    expect(
+      isWorkflowRunRequest({
+        graph: DEFAULT_WORKFLOW,
+        input: "x".repeat(MAX_WORKFLOW_INPUT_LENGTH + 1),
+      }),
+    ).toBe(false);
+    expect(isWorkflowRunRequest({ graph: DEFAULT_WORKFLOW })).toBe(false);
   });
 });

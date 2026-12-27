@@ -41,6 +41,7 @@ import {
   DEFAULT_WORKFLOW,
   getWorkflowRunError,
   isWorkflowGraph,
+  MAX_WORKFLOW_INPUT_LENGTH,
   type DecisionNode,
   type DecisionNodeData,
   type ExecutionSnapshot,
@@ -117,6 +118,7 @@ function Editor() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>("support-check");
   const [activePanel, setActivePanel] = useState<"settings" | "runs">("settings");
   const [run, setRun] = useState<ExecutionSnapshot | null>(null);
+  const [runInput, setRunInput] = useState("");
   const [notice, setNotice] = useState("");
   const [isRunning, setIsRunning] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -266,7 +268,7 @@ function Editor() {
       const startResponse = await fetch("/api/workflow-runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(graph),
+        body: JSON.stringify({ graph, input: runInput }),
       });
       const startData: unknown = await startResponse.json();
       if (!startResponse.ok) {
@@ -344,7 +346,7 @@ function Editor() {
     } finally {
       setIsRunning(false);
     }
-  }, [edges, isRunning, nodes, setEdges, setNodes]);
+  }, [edges, isRunning, nodes, runInput, setEdges, setNodes]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -570,6 +572,21 @@ function Editor() {
           ) : (
             <div className="runs-panel">
               <div className="panel-eyebrow">EXECUTION LOG</div>
+              <div className="run-input">
+                <div className="field-label-row">
+                  <label className="field-label" htmlFor="run-input">Input to evaluate</label>
+                  <span className="field-required">{runInput.length}/{MAX_WORKFLOW_INPUT_LENGTH}</span>
+                </div>
+                <textarea
+                  id="run-input"
+                  className="field-textarea"
+                  value={runInput}
+                  onChange={(event) => setRunInput(event.target.value)}
+                  maxLength={MAX_WORKFLOW_INPUT_LENGTH}
+                  placeholder="Paste a message or request for the AI to evaluate…"
+                />
+                <p className="field-help">This context is evaluated against each node&apos;s decision prompt.</p>
+              </div>
               {run ? (
                 <>
                   <div className="run-overview">

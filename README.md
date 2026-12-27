@@ -40,6 +40,7 @@ Released under the MIT License; see [LICENSE](./LICENSE).
 - Workflows are saved in this browser's local storage. Use **Import** and **Export** to move a workflow as JSON.
 - The save indicator shows when the editor is loading, saving, or unable to save the current workflow.
 - Use **Ctrl+Enter** (or **Command+Enter** on macOS) to start a run from the keyboard.
+- Add a message or request in **Runs → Input to evaluate** to provide context to every decision node; this run input is not saved with the local workflow.
 - Run status, selected paths, and node-by-node decisions appear in the **Runs** panel. A failed run can be retried from the panel.
 - A workflow needs one starting node, and every node must be reachable from it. Missing YES or NO branches end that path; cycles are rejected before execution.
 
@@ -55,6 +56,7 @@ Released under the MIT License; see [LICENSE](./LICENSE).
 
 - `/api/inngest` serves the Inngest function endpoint.
 - Each model decision is a named Inngest `step.run`; execution follows the corresponding source handle.
+- The optional run input is limited to 4,000 characters and is treated as untrusted data by the model.
 - Live run snapshots are held in process memory for this local-first prototype. Use a shared persistent store for execution status and logs before deploying multiple server instances.
 - `.env.local` is excluded from Git. Do not commit API keys.
 

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { executionStore } from "@/lib/execution-store";
 import { inngest } from "@/lib/inngest/client";
-import { getWorkflowRunError, isWorkflowGraph } from "@/lib/workflow";
+import { getWorkflowRunError, isWorkflowRunRequest } from "@/lib/workflow";
 
 export async function POST(request: Request) {
   let graph: unknown;
@@ -11,11 +11,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
 
-  if (!isWorkflowGraph(graph)) {
-    return Response.json({ error: "Workflow graph is invalid." }, { status: 400 });
+  if (!isWorkflowRunRequest(graph)) {
+    return Response.json(
+      { error: "Workflow run request is invalid. Input must be 4,000 characters or fewer." },
+      { status: 400 },
+    );
   }
 
-  const workflowError = getWorkflowRunError(graph);
+  const workflowError = getWorkflowRunError(graph.graph);
   if (workflowError) {
     return Response.json({ error: workflowError }, { status: 400 });
   }
@@ -39,7 +42,12 @@ export async function POST(request: Request) {
   try {
     await inngest.send({
       name: "workflow/run",
-      data: { executionId: id, nodes: graph.nodes, edges: graph.edges },
+      data: {
+        executionId: id,
+        nodes: graph.graph.nodes,
+        edges: graph.graph.edges,
+        input: graph.input,
+      },
     });
   } catch (error) {
     const run = executionStore.get(id);
